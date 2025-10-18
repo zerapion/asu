@@ -1,0 +1,209 @@
+---
+title: "spaxton3_dat301_lab1"
+author: "Sean Paxton"
+date: "2025-09-28"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+df_init = read.csv("Absenteeism_at_work.csv",sep=";",header=TRUE)
+head(df_init)
+```
+
+# 1: 
+  Plot the scatter plot of height vs. weight (so, weight on x-axis) including all the (non-missing) data
+
+# Interpretation:
+  Based on the low R-squared value, the correlation between height and weight is weak.
+  Although the association is weak, height and weight are somewhat related.
+  
+# Example referenced:
+
+  xv <- rnorm(100, 0, 1)
+  yv <- 2 * xv + rnorm(100, sd = 0.5)
+  plot(xv, yv, main = "Scatter: y vs x", xlab = "x", ylab = "y",
+    pch = 19, col = "steelblue")
+  abline(lm(yv ~ xv), col = "tomato", lwd = 2)
+  
+```{r height_vs_weight}
+# names(df_init)
+
+# remove missing data
+df = df_init[!is.na(df_init$Weight) & !is.na(df_init$Height), ]
+
+# plot
+plot(df$Weight, df$Height,
+     main = "Scatter: Height vs Weight",
+     xlab = "Weight",
+     ylab = "Height",
+     pch = 19,
+     col = "steelblue")
+abline(lm(Height ~ Weight, data = df),
+       col = "tomato", lwd = 2)
+
+# print stats
+fit = lm(Height ~ Weight, data = df)
+
+# Show summary statistics
+stats = summary(fit)
+
+cat("R-squared:", stats$r.squared, "\n")
+cat("F-statistic:", stats$fstatistic[1], "\n")
+cat("p-value:", pf(stats$fstatistic[1], stats$fstatistic[2], stats$fstatistic[3], lower.tail=FALSE), "\n")
+```
+
+# 2:
+  Plot the histogram of hours of absences. Do not group by ID, just treat each absence as one observation.
+
+# Interpretation:
+  The histogram is heavily right-skewed, with a majority of values being between 0 and 10.
+  Few absences last over 10 hours.
+  Very few absences last over 40 hours.
+  Extremely few absences last 120 hours, these are extreme outliers.
+  
+  This makes me wonder if I should filter out rows with 'Absenteeism time in hours' = 0.
+  
+# Example referenced:
+  hist(yv, main = "Histogram of y", xlab = "y",
+    col = "gray80", border = "white")
+    
+```{r histogram hours of absences}
+hist(df_init$Absenteeism.time.in.hours,
+     main = "Histogram of Hours of Absences",
+     xlab = "Hours of Absences",
+     col ="grey80",
+     border = "white")
+
+
+hist(df_init$Absenteeism.time.in.hours,
+     main = "Histogram of Hours of Absences, extreme outliers dropped",
+     xlab = "Hours of Absences",
+     col = "gray80",
+     border = "white",
+     xlim = c(0, 40)) # Focus on main range
+
+```
+
+# 2 Continuation
+  The previous attempt made me think, "If rows with 0 hours of absenteeism time are dropped, you could get a higher-resolution look at the data", so I'm trying it.
+  
+# Interpretation
+  Nothing new can be interepted from this new graph.
+
+```{r histogram hours of absences drop zeroes}
+df_absent = df_init[df_init$Absenteeism.time.in.hours > 0, ]
+
+hist(df_absent$Absenteeism.time.in.hours,
+     main = "Histogram of Hours of Absences",
+     xlab = "Hours",
+     col ="grey80",
+     border = "white")
+
+
+hist(df_absent$Absenteeism.time.in.hours,
+     main = "Histogram of Hours of Absences, extreme outliers dropped",
+     xlab = "Hours",
+     col = "gray80",
+     border = "white",
+     xlim = c(0, 40)) # Focus on main range
+
+```
+
+# 3:
+  Plot the histogram of age of a person corresponding to each absence. 
+  Do not group by ID, just treat each absence as one osbservation.
+  
+# Interpretation:
+  The histogram is more normally distributed than the hours of absenteeism, with a clear peak between ages 35-40. 
+  The histogram is somewhat right-skewed, with a heavy left tail.
+  The histogram could suggest that younger people are more likely to be absentees.
+  To verify this claim, could analyze overall age of population and see how thats distributed.
+
+# Example referenced:
+  hist(yv, main = "Histogram of y", xlab = "y",
+    col = "gray80", border = "white")
+
+```{r histogram of age of absentees, echo=FALSE}
+hist(df_init$Age,
+     main = "Histogram of Age per Absence",
+     xlab = "Age of Absentee",
+     col = "gray80",
+     border = "white")
+
+```
+
+# 4:
+  Plot the bar plot of hours by month. So, each month is represented by one bar,
+  whose height is the total number of absent hours of that month. 
+  (Hint: you can use tapply().)
+
+# Interpretation:
+  Distribution is not normally distributed, with two peaks around March and July and a higher local minimum during summertime and a lower local minimum in fall.
+  
+# Example Referenced:
+  none found in notes, figured that barplot syntax was similar to histogram
+
+```{r barplot of hours by month}
+# tapply, sum hours per month
+hours_per_month= tapply(df_init$Absenteeism.time.in.hours, df_init$Month.of.absence, sum)
+
+# remove mysterious month 0
+hours_per_month = hours_per_month[names(hours_per_month) != "0"]
+
+# plot
+barplot(hours_per_month,
+        main = "Total Absent Hours by Month",
+        xlab = "Month",
+        ylab = "Total Absent Hours",
+        col = "gray80",
+        border = "white")
+```
+
+# 5: 
+  Plot the box plots of hours by social smoker variable. 
+  So, you will have two box plots in one figure. 
+  Use the legend, labels, title. Play with colors.
+  
+# Interpretation:
+  This graph makes sense considering the distribution of absenteeism hours to begin with, as most values are clustered around 0-20. 
+  Absent hours by Non-Smokers had far more outliers than absent hours by Smokers.
+
+```{r box plot of hours by social smoker variable}
+color1 = "steelblue"
+color2 = "red"
+
+boxplot(Absenteeism.time.in.hours ~ Social.smoker, data = df_init,
+        names = c("Non-Smoker", "Social Smoker"),
+        col = c(color1, color2),
+        main = "Absent Hours by Social Smoker Status",
+        xlab = "Social Smoker Status",
+        ylab = "Absenteeism Time in Hours")
+
+legend("topright", legend = c("Non-Smoker", "Social Smoker"),
+       fill = c(color1, color2), bty = "n")
+```
+
+# 6:
+  Plot the box plots of hours by social drinker variable. 
+  So, you will have two box plots in one figure. 
+  Use the legend, labels, title. 
+  Play with colors
+
+# Interpretation:
+  Similarly to absent hours by social smoker status, absent hours by social drinker status mirrors the distribution of absent hours to begin with, with most values clustered around 0-20. 
+  Both categories have a similar amount of outliers.
+
+```{r box plot of hours by social drinker variable}
+color1 = "steelblue"
+color2 = "orange"
+
+boxplot(Absenteeism.time.in.hours ~ Social.drinker, data = df_init,
+        names = c("Non-Drinker", "Social Drinker"),
+        col = c(color1, color2),
+        main = "Absent Hours by Social Drinker Status",
+        xlab = "Social Drinker Status",
+        ylab = "Absenteeism Time in Hours")
+
+legend("topright", legend = c("Non-Drinker", "Social Drinker"),
+       fill = c(color1, color2), bty = "n")
+```

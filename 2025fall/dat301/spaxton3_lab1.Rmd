@@ -1,0 +1,52 @@
+---
+title: "spaxton_lab1_test"
+author: "Sean Paxton"
+date: "`r Sys.Date()`"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+df_init = read.csv("Absenteeism_at_work.csv",sep=";",header=TRUE)
+head(df_init)
+```
+
+# 1: 
+  Plot the scatter plot of height vs. weight (so, weight on x-axis) including all the (non-missing) data
+
+# Interpretation:
+  Based on the low R-squared value, the correlation between height and weight is weak.
+  Although the association is weak, height and weight are somewhat related.
+  
+# Example referenced:
+  <!-- xv <- rnorm(100, 0, 1) -->
+  <!--   yv <- 2 * xv + rnorm(100, sd = 0.5) -->
+  <!--   plot(xv, yv, main = "Scatter: y vs x", xlab = "x", ylab = "y", -->
+  <!--        pch = 19, col = "steelblue") -->
+  <!--   abline(lm(yv ~ xv), col = "tomato", lwd = 2) -->
+
+```{r height_vs_weight}
+# names(df_init)
+
+# remove missing data
+df = df_init[!is.na(df_init$Weight) & !is.na(df_init$Height), ]
+
+# plot
+plot(df$Weight, df$Height,
+     main = "Scatter: Height vs Weight",
+     xlab = "Weight",
+     ylab = "Height",
+     pch = 19,
+     col = "steelblue")
+abline(lm(Height ~ Weight, data = df),
+       col = "tomato", lwd = 2)
+
+# print stats
+fit = lm(Height ~ Weight, data = df)
+
+# Show summary statistics
+stats = summary(fit)
+
+cat("R-squared:", stats$r.squared, "\n")
+cat("F-statistic:", stats$fstatistic[1], "\n")
+cat("p-value:", pf(stats$fstatistic[1], stats$fstatistic[2], stats$fstatistic[3], lower.tail=FALSE), "\n")
+```
